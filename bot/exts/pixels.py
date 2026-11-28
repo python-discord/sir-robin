@@ -28,6 +28,10 @@ Head to the [Pixels authorize page](<https://pixels.pythondiscord.com/auth/autho
 PIXELS_API_TOKEN_PATH = Path("/var/run/secrets/pixels-api/token")
 PIXELS_URL = environ.get("PIXELS_URL", "https://pixels.pythondiscord.com")
 
+# The stream events which describe a single pixel being placed. Others, such as moderation corrections,
+# have a different payload.
+PLACEMENT_EVENTS = frozenset({"UPDATE", "SUB_PIXEL", "SUB_PIXEL_R", "SUB_PIXEL_G", "SUB_PIXEL_B", "SWAP_PIXEL"})
+
 class PixelsStreamView(ui.LayoutView):
     """LayoutView containing placement containers."""
 
@@ -107,6 +111,10 @@ class Pixels(commands.Cog):
 
     async def handle_stream_event(self, event_type: str, data_str: str) -> None:
         """Handle an incoming event from the Pixels API stream."""
+        if event_type not in PLACEMENT_EVENTS:
+            log.debug(f"Ignoring Pixels stream event {event_type}.")
+            return
+
         try:
             payload = json.loads(data_str)
         except json.JSONDecodeError:
